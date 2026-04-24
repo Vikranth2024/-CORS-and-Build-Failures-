@@ -1,0 +1,42 @@
+# render.yaml — Render Blueprint for LinkShelf (FIXED)
+
+services:
+  # ---- Backend API ----
+  - type: web
+    name: linkshelf-api
+    runtime: node
+    region: oregon
+    plan: free
+    # FIX #3: Added `npx prisma generate` and `npx prisma migrate deploy`
+    # so the Prisma Client is generated and DB migrations are applied.
+    buildCommand: npm install && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: linkshelf-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # FIX #2 (partial): CORS_ORIGIN is now set to the frontend URL
+      - key: CORS_ORIGIN
+        value: https://linkshelf-frontend.onrender.com
+
+  # ---- Frontend (Static Site) ----
+  - type: web
+    name: linkshelf-frontend
+    runtime: static
+    region: oregon
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # FIX #2: VITE_API_URL is now set so the build bakes in
+      # the correct backend API URL.
+      - key: VITE_API_URL
+        value: https://linkshelf-api.onrender.com/api
